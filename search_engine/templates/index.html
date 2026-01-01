@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local Document Search Engine</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="header-text">
+                    <h1 class="title">🔍 Local Document Search Engine</h1>
+                    <p class="subtitle">Search through {{ doc_count }} documents using TF-IDF and BM25 algorithms</p>
+                </div>
+                <div class="theme-toggle">
+                    <button id="themeToggle" class="theme-toggle-btn" aria-label="Toggle dark mode">
+                        <svg class="sun-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        </svg>
+                        <svg class="moon-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Search Form -->
+        <div class="search-section">
+            <form id="searchForm" class="search-form">
+                <div class="search-input-group">
+                    <input 
+                        type="text" 
+                        id="searchQuery" 
+                        name="query" 
+                        placeholder="Enter your search query..." 
+                        class="search-input"
+                        required
+                    >
+                    <button type="submit" class="search-button">Search</button>
+                </div>
+                
+                <div class="search-options">
+                    <div class="option-group">
+                        <label for="algorithm">Algorithm:</label>
+                        <select id="algorithm" name="algorithm" class="select-input">
+                            <option value="tfidf">TF-IDF</option>
+                            <option value="bm25">BM25</option>
+                        </select>
+                    </div>
+                    
+                    <div class="option-group">
+                        <label for="resultCount">Results:</label>
+                        <select id="resultCount" name="k" class="select-input">
+                            <option value="5">5</option>
+                            <option value="10" selected>10</option>
+                            <option value="20">20</option>
+                            <option value="50">50</option>
+                        </select>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div id="loadingIndicator" class="loading hidden">
+            <div class="spinner"></div>
+            <p>Searching documents...</p>
+        </div>
+
+        <!-- Error Message -->
+        <div id="errorMessage" class="error-message hidden">
+            <p id="errorText"></p>
+        </div>
+
+        <!-- Search Results -->
+        <div id="searchResults" class="results-section hidden">
+            <div class="results-header">
+                <h2 id="resultsTitle">Search Results</h2>
+                <div class="results-info">
+                    <span id="resultsCount">0 results</span>
+                    <span id="searchTime"></span>
+                </div>
+            </div>
+            
+            <div id="resultsList" class="results-list">
+                <!-- Results will be populated here -->
+            </div>
+        </div>
+
+        <!-- Algorithm Comparison -->
+        <div class="algorithm-info">
+            <h3>Algorithm Information</h3>
+            <div class="algorithm-cards">
+                <div class="algorithm-card">
+                    <h4>TF-IDF</h4>
+                    <p><strong>Term Frequency-Inverse Document Frequency</strong></p>
+                    <ul>
+                        <li>Measures term importance based on frequency in document vs. corpus</li>
+                        <li>Good for finding documents with specific terms</li>
+                        <li>Uses cosine similarity for ranking</li>
+                        <li>Best for: Keyword-based searches</li>
+                    </ul>
+                </div>
+                
+                <div class="algorithm-card">
+                    <h4>BM25</h4>
+                    <p><strong>Best Matching 25</strong></p>
+                    <ul>
+                        <li>Probabilistic ranking function</li>
+                        <li>Considers document length normalization</li>
+                        <li>More sophisticated term frequency handling</li>
+                        <li>Best for: Natural language queries</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sample Queries -->
+        <div class="sample-queries">
+            <h3>Try These Sample Queries</h3>
+            <div class="query-buttons">
+                <button class="query-button" onclick="searchSample('machine learning')">machine learning</button>
+                <button class="query-button" onclick="searchSample('python programming')">python programming</button>
+                <button class="query-button" onclick="searchSample('data science')">data science</button>
+                <button class="query-button" onclick="searchSample('artificial intelligence')">artificial intelligence</button>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Built with FastAPI, scikit-learn, and rank-bm25</p>
+            <div class="footer-links">
+                <a href="/info" target="_blank">API Info</a>
+                <a href="/docs" target="_blank">API Docs</a>
+                <a href="/health" target="_blank">Health Check</a>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // Global variables
+        let currentQuery = '';
+        let currentAlgorithm = 'tfidf';
+        let searchStartTime = 0;
+
+        // DOM elements
+        const searchForm = document.getElementById('searchForm');
+        const searchQuery = document.getElementById('searchQuery');
+        const algorithmSelect = document.getElementById('algorithm');
+        const resultCountSelect = document.getElementById('resultCount');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const errorMessage = document.getElementById('errorMessage');
+        const searchResults = document.getElementById('searchResults');
+        const resultsList = document.getElementById('resultsList');
+        const resultsTitle = document.getElementById('resultsTitle');
+        const resultsCount = document.getElementById('resultsCount');
+        const searchTime = document.getElementById('searchTime');
+        const errorText = document.getElementById('errorText');
+        const themeToggle = document.getElementById('themeToggle');
+
+        // Event listeners
+        searchForm.addEventListener('submit', handleSearch);
+        algorithmSelect.addEventListener('change', () => {
+            currentAlgorithm = algorithmSelect.value;
+        });
+        themeToggle.addEventListener('click', toggleTheme);
+
+        // Handle search form submission
+        async function handleSearch(event) {
+            event.preventDefault();
+            
+            const query = searchQuery.value.trim();
+            if (!query) {
+                showError('Please enter a search query');
+                return;
+            }
+
+            currentQuery = query;
+            currentAlgorithm = algorithmSelect.value;
+            const k = parseInt(resultCountSelect.value);
+
+            // Show loading, hide results and errors
+            showLoading();
+            hideError();
+            hideResults();
+
+            searchStartTime = Date.now();
+
+            try {
+                const response = await fetch(`/search?query=${encodeURIComponent(query)}&algorithm=${currentAlgorithm}&k=${k}`);
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Search failed');
+                }
+
+                const data = await response.json();
+                displayResults(data);
+                
+            } catch (error) {
+                console.error('Search error:', error);
+                showError(error.message || 'An error occurred during search');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Display search results
+        function displayResults(data) {
+            const searchDuration = Date.now() - searchStartTime;
+            
+            resultsTitle.textContent = `Search Results for "${data.query}"`;
+            resultsCount.textContent = `${data.total_results} results`;
+            searchTime.textContent = `(${searchDuration}ms, ${data.algorithm.toUpperCase()})`;
+
+            // Clear previous results
+            resultsList.innerHTML = '';
+
+            if (data.results.length === 0) {
+                resultsList.innerHTML = '<div class="no-results">No documents found matching your query.</div>';
+            } else {
+                data.results.forEach((result, index) => {
+                    const resultElement = createResultElement(result, index + 1);
+                    resultsList.appendChild(resultElement);
+                });
+            }
+
+            showResults();
+        }
+
+        // Create a result element
+        function createResultElement(result, rank) {
+            const resultDiv = document.createElement('div');
+            resultDiv.className = 'result-item';
+            
+            resultDiv.innerHTML = `
+                <div class="result-header">
+                    <span class="result-rank">#${rank}</span>
+                    <h3 class="result-title">${escapeHtml(result.document_name)}</h3>
+                    <span class="result-score">Score: ${result.score.toFixed(4)}</span>
+                </div>
+                <p class="result-snippet">${escapeHtml(result.snippet)}</p>
+                <div class="result-path">${escapeHtml(result.file_path)}</div>
+            `;
+            
+            return resultDiv;
+        }
+
+        // Sample query search
+        function searchSample(query) {
+            searchQuery.value = query;
+            searchForm.dispatchEvent(new Event('submit'));
+        }
+
+        // Theme toggle functionality
+        function toggleTheme() {
+            const body = document.body;
+            const currentTheme = body.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            body.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            
+            // Update button aria-label
+            const label = newTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+            themeToggle.setAttribute('aria-label', label);
+        }
+
+        function initializeTheme() {
+            // Check for saved theme preference or default to light mode
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.body.setAttribute('data-theme', savedTheme);
+            
+            // Update button aria-label
+            const label = savedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+            themeToggle.setAttribute('aria-label', label);
+        }
+
+        // Utility functions
+        function showLoading() {
+            loadingIndicator.classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            loadingIndicator.classList.add('hidden');
+        }
+
+        function showError(message) {
+            errorText.textContent = message;
+            errorMessage.classList.remove('hidden');
+        }
+
+        function hideError() {
+            errorMessage.classList.add('hidden');
+        }
+
+        function showResults() {
+            searchResults.classList.remove('hidden');
+        }
+
+        function hideResults() {
+            searchResults.classList.add('hidden');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeTheme();
+            searchQuery.focus();
+        });
+    </script>
+</body>
+</html>
